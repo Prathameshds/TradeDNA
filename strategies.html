@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Strategies — TradeDNA</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="page-wrap">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">TD</div>
+      <div>
+        <div class="logo-text">Trade<span style="color:var(--green)">DNA</span></div>
+        <div class="logo-sub">Analytics Pro</div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">Main</div>
+      <a href="dashboard.html" class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M3 13h4V3H3v10Zm6 8h4V3h-4v18Zm6 0h4v-8h-4v8Z"/></svg></span>Dashboard</a>
+      <a href="strategies.html" class="nav-item active"><span class="nav-icon">🔖</span>Strategies</a>
+      <a href="add-trade.html" class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M19 11H13V5h-2v6H5v2h6v6h2v-6h6v-2Z"/></svg></span>Add Trade</a>
+      <a href="history.html" class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M13 3a9 9 0 1 0 8.94 8H20a7 7 0 1 1-1-4.5V9h-2V5h4v4h-2V9.1A9 9 0 0 0 13 3Zm-1 5h2v5l4.28 2.54-.72 1.24L12 13V8Z"/></svg></span>History</a>
+      <div class="nav-section">Analytics</div>
+      <a href="analytics.html" class="nav-item"><span class="nav-icon">📈</span>Analytics</a>
+      <a href="weekly.html" class="nav-item"><span class="nav-icon">📅</span>Weekly</a>
+      <a href="monthly.html" class="nav-item"><span class="nav-icon">🗓️</span>Monthly</a>
+      <a href="yearly.html" class="nav-item"><span class="nav-icon">📆</span>Yearly</a>
+      <div class="nav-section">Intelligence</div>
+      <a href="insights.html" class="nav-item"><span class="nav-icon">💡</span>Insights</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-badge">
+        <div class="user-avatar" id="user-avatar">?</div>
+        <div class="user-info">
+          <div class="user-name" id="user-name-display">...</div>
+          <div class="user-role">Trader</div>
+          <div class="user-role" id="active-strategy-name">🔒 Loading...</div>
+        </div>
+      </div>
+      <button class="btn-logout" onclick="Auth.logout()">⏻ Logout</button>
+    </div>
+  </aside>
+  <div class="main-content">
+    <div class="topbar">
+      <div class="topbar-title">Strategies <span class="badge badge-blue" id="active-strategy-badge">No active strategy</span></div>
+      <div class="topbar-right">
+        <button class="btn btn-primary btn-sm" id="new-strategy-btn">+ New Strategy</button>
+      </div>
+    </div>
+    <div class="content-area fade-in">
+      <div id="strategies-grid" class="strategy-grid"></div>
+      <div id="strategies-empty" class="empty-state" style="display:none">
+        <div class="empty-icon">📌</div>
+        <div class="empty-title">No strategies yet</div>
+        <div class="empty-sub">Create your first strategy to start tracking trades.</div>
+        <button class="btn btn-primary" id="create-first-strategy">+ Create Strategy</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="strategy-modal" class="modal-backdrop" style="display:none">
+  <div class="modal-panel">
+    <div class="modal-header">
+      <div class="modal-title" id="strategy-modal-title">New Strategy</div>
+      <button class="btn btn-secondary btn-sm" id="close-modal">Close</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label" for="strategy-name">Strategy Name</label>
+        <input id="strategy-name" class="form-control" maxlength="40" placeholder="Momentum Scalping">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="strategy-description">Description</label>
+        <textarea id="strategy-description" class="form-control" maxlength="120" rows="3" placeholder="Short description"></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Accent Color</label>
+        <div class="color-swatches" id="color-swatches"></div>
+      </div>
+      <div class="action-row" style="justify-content:flex-end;margin-top:10px">
+        <button class="btn btn-secondary btn-sm" id="cancel-modal">Cancel</button>
+        <button class="btn btn-primary" id="save-strategy-btn">Save Strategy</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="global-loader"><div class="loader-spin"></div></div>
+<div id="toast" class="toast"></div>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="js/firebase.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/strategies.js"></script>
+<script src="js/trades.js"></script>
+<script>
+const presetColors = ['#00c896','#3a9df8','#f5a623','#e74c3c','#9b59b6','#1abc9c'];
+let currentStrategyId = null;
+let editStrategyId = null;
+let selectedColor = presetColors[0];
+
+function buildCard(strategy, activeId, tradeCount) {
+  const active = strategy.id === activeId;
+  return `
+    <div class="strategy-card${active ? ' active-strategy' : ''}" style="border-left-color:${strategy.color}">
+      <div class="strategy-card-name">${strategy.name}</div>
+      <div class="strategy-card-desc">${strategy.description || 'No description provided.'}</div>
+      <div class="strategy-card-meta">
+        <span>Created ${new Date(strategy.createdAt).toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' })}</span>
+        <span>${tradeCount} trade${tradeCount === 1 ? '' : 's'}</span>
+      </div>
+      <div class="strategy-card-actions">
+        <button class="btn-lock ${active ? 'locked' : ''}" data-action="toggle-lock" data-id="${strategy.id}">
+          ${active ? '🔒 Locked (Active)' : '🔓 Lock & Use'}
+        </button>
+        <button class="btn btn-secondary btn-sm" data-action="edit" data-id="${strategy.id}">Edit</button>
+        <button class="btn btn-danger btn-sm" data-action="delete" data-id="${strategy.id}">Delete</button>
+      </div>
+    </div>`;
+}
+
+async function fetchTradeCount(username, strategyId) {
+  const snap = await db.ref('trades/' + username + '/' + strategyId).once('value');
+  return snap.exists() ? Object.keys(snap.val()).length : 0;
+}
+
+async function refreshStrategies() {
+  Utils.showLoader(true);
+  const username = Auth.getCurrentUser();
+  const strategies = await Strategies.getAll(username);
+  const activeId = Strategies.getActive();
+  const grid = document.getElementById('strategies-grid');
+  const empty = document.getElementById('strategies-empty');
+  const badge = document.getElementById('active-strategy-badge');
+  const activeStrategy = strategies.find(s => s.id === activeId);
+
+  document.getElementById('active-strategy-name').textContent = activeStrategy ? activeStrategy.name : 'No strategy locked';
+  badge.textContent = activeStrategy ? activeStrategy.name : 'No active strategy';
+
+  if (!strategies.length) {
+    grid.innerHTML = '';
+    empty.style.display = 'block';
+    Utils.showLoader(false);
+    return;
+  }
+
+  empty.style.display = 'none';
+  const cards = await Promise.all(strategies.map(async strategy => {
+    const count = await fetchTradeCount(username, strategy.id);
+    return buildCard(strategy, activeId, count);
+  }));
+
+  grid.innerHTML = cards.join('');
+  Utils.showLoader(false);
+}
+
+function openModal(mode, strategy = null) {
+  editStrategyId = null;
+  selectedColor = presetColors[0];
+  document.getElementById('strategy-modal-title').textContent = mode === 'edit' ? 'Edit Strategy' : 'New Strategy';
+  document.getElementById('strategy-name').value = strategy ? strategy.name : '';
+  document.getElementById('strategy-description').value = strategy ? strategy.description : '';
+  selectedColor = strategy ? strategy.color : selectedColor;
+  renderSwatches();
+  document.getElementById('strategy-modal').style.display = 'flex';
+}
+
+function closeModal() {
+  document.getElementById('strategy-modal').style.display = 'none';
+}
+
+function renderSwatches() {
+  document.getElementById('color-swatches').innerHTML = presetColors.map(color => `
+    <button type="button" class="color-swatch${color === selectedColor ? ' selected' : ''}" style="background:${color}" data-color="${color}"></button>
+  `).join('');
+}
+
+function attachSwatchListeners() {
+  document.getElementById('color-swatches').addEventListener('click', event => {
+    const btn = event.target.closest('.color-swatch');
+    if (!btn) return;
+    selectedColor = btn.dataset.color;
+    renderSwatches();
+  });
+}
+
+async function saveStrategy() {
+  const username = Auth.getCurrentUser();
+  const name = document.getElementById('strategy-name').value.trim();
+  const description = document.getElementById('strategy-description').value.trim();
+  if (!name) {
+    Utils.showToast('Strategy name is required.', 'error');
+    return;
+  }
+
+  try {
+    Utils.showLoader(true);
+    if (editStrategyId) {
+      await Strategies.update(username, editStrategyId, name, description);
+      Utils.showToast('Strategy updated.', 'success');
+    } else {
+      await Strategies.create(username, name, description, selectedColor);
+      Utils.showToast('Strategy created.', 'success');
+    }
+    closeModal();
+    await refreshStrategies();
+  } catch (err) {
+    Utils.showToast(err.message || 'Could not save strategy.', 'error');
+  } finally {
+    Utils.showLoader(false);
+  }
+}
+
+async function handleCardAction(event) {
+  const button = event.target.closest('button');
+  if (!button) return;
+  const action = button.dataset.action;
+  const strategyId = button.dataset.id;
+  const username = Auth.getCurrentUser();
+
+  if (action === 'toggle-lock') {
+    if (Strategies.getActive() === strategyId) {
+      Strategies.clearActive();
+      Utils.showToast('Strategy unlocked.', 'success');
+    } else {
+      Strategies.setActive(strategyId);
+      Utils.showToast('Strategy locked.', 'success');
+    }
+    await refreshStrategies();
+    return;
+  }
+
+  if (action === 'edit') {
+    const strategies = await Strategies.getAll(username);
+    const strategy = strategies.find(s => s.id === strategyId);
+    if (!strategy) return;
+    editStrategyId = strategyId;
+    openModal('edit', strategy);
+    return;
+  }
+
+  if (action === 'delete') {
+    if (!confirm('Delete strategy and ALL its trades? This cannot be undone.')) return;
+    try {
+      Utils.showLoader(true);
+      await Strategies.delete(username, strategyId);
+      if (Strategies.getActive() === strategyId) Strategies.clearActive();
+      Utils.showToast('Strategy deleted.', 'success');
+      await refreshStrategies();
+    } catch (err) {
+      Utils.showToast(err.message || 'Could not delete strategy.', 'error');
+    } finally {
+      Utils.showLoader(false);
+    }
+  }
+}
+
+async function initPage() {
+  if (!Auth.requireAuth()) return;
+  const username = Auth.getCurrentUser();
+  const name = localStorage.getItem('tdna_name') || username;
+  document.getElementById('user-name-display').textContent = name;
+  document.getElementById('user-avatar').textContent = name[0].toUpperCase();
+  document.getElementById('new-strategy-btn').addEventListener('click', () => openModal('create'));
+  document.getElementById('create-first-strategy').addEventListener('click', () => openModal('create'));
+  document.getElementById('close-modal').addEventListener('click', closeModal);
+  document.getElementById('cancel-modal').addEventListener('click', closeModal);
+  document.getElementById('save-strategy-btn').addEventListener('click', saveStrategy);
+  document.getElementById('strategies-grid').addEventListener('click', handleCardAction);
+  attachSwatchListeners();
+  renderSwatches();
+  await refreshStrategies();
+}
+
+document.addEventListener('DOMContentLoaded', initPage);
+</script>
+</body>
+</html>

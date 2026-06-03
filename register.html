@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Register — TradeDNA</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="auth-page">
+  <div class="auth-card fade-in">
+    <div class="auth-logo">
+      <div style="font-size:2rem;margin-bottom:8px">🧬</div>
+      <div class="brand">Trade<span>DNA</span></div>
+      <div class="tagline">PROFESSIONAL TRADING ANALYTICS</div>
+    </div>
+
+    <h2 class="auth-title">Create Account</h2>
+
+    <div id="error-msg"></div>
+
+    <div class="form-group">
+      <label class="form-label">Username <span style="color:var(--red)">*</span></label>
+      <input type="text" id="username" class="form-control" placeholder="Unique username (no spaces)" autocomplete="off">
+      <div class="form-hint">This is your permanent ID — choose carefully</div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Full Name <span style="color:var(--red)">*</span></label>
+      <input type="text" id="fullname" class="form-control" placeholder="Your full name">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Mobile Number <span style="color:var(--red)">*</span></label>
+      <input type="tel" id="mobile" class="form-control" placeholder="10-digit mobile number">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Password <span style="color:var(--red)">*</span></label>
+      <input type="password" id="password" class="form-control" placeholder="Minimum 6 characters">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Confirm Password <span style="color:var(--red)">*</span></label>
+      <input type="password" id="confirm-password" class="form-control" placeholder="Repeat password">
+    </div>
+
+    <button class="btn btn-primary" style="width:100%;justify-content:center" id="reg-btn" onclick="handleRegister()">
+      <span id="reg-btn-text">Create Account →</span>
+    </button>
+
+    <div class="auth-footer">
+      Already have an account? <a href="login.html" class="auth-link">Sign In</a>
+    </div>
+  </div>
+</div>
+
+<div id="global-loader"><div class="loader-spin"></div></div>
+<div id="toast" class="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="js/firebase.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/auth.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => Auth.redirectIfLoggedIn());
+
+async function handleRegister() {
+  const username = document.getElementById('username').value.trim();
+  const fullname = document.getElementById('fullname').value.trim();
+  const mobile = document.getElementById('mobile').value.trim();
+  const password = document.getElementById('password').value;
+  const confirm = document.getElementById('confirm-password').value;
+  const errEl = document.getElementById('error-msg');
+  errEl.innerHTML = '';
+
+  // Validation
+  if (!username || !fullname || !mobile || !password || !confirm) {
+    errEl.innerHTML = '<div class="alert alert-danger">⚠️ All fields are required.</div>';
+    return;
+  }
+  if (!/^[a-zA-Z0-9_]+$/.test(username)) {
+    errEl.innerHTML = '<div class="alert alert-danger">⚠️ Username: only letters, numbers, underscores.</div>';
+    return;
+  }
+  if (password.length < 6) {
+    errEl.innerHTML = '<div class="alert alert-danger">⚠️ Password must be at least 6 characters.</div>';
+    return;
+  }
+  if (password !== confirm) {
+    errEl.innerHTML = '<div class="alert alert-danger">⚠️ Passwords do not match.</div>';
+    return;
+  }
+  if (!/^\d{10}$/.test(mobile)) {
+    errEl.innerHTML = '<div class="alert alert-danger">⚠️ Enter a valid 10-digit mobile number.</div>';
+    return;
+  }
+
+  Utils.showLoader(true);
+  document.getElementById('reg-btn').disabled = true;
+  document.getElementById('reg-btn-text').textContent = 'Creating Account...';
+
+  try {
+    await Auth.register(username, fullname, mobile, password);
+    Utils.showLoader(false);
+    Utils.showToast('Account created! Welcome to TradeDNA 🎉', 'success');
+    setTimeout(() => window.location.href = 'dashboard.html', 1000);
+  } catch (e) {
+    Utils.showLoader(false);
+    document.getElementById('reg-btn').disabled = false;
+    document.getElementById('reg-btn-text').textContent = 'Create Account →';
+    errEl.innerHTML = '<div class="alert alert-danger">⚠️ ' + e.message + '</div>';
+  }
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Enter') handleRegister(); });
+</script>
+</body>
+</html>

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TradeDNA — Trading Performance Analytics</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="landing">
+  <nav class="landing-nav">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="width:34px;height:34px;background:linear-gradient(135deg,var(--green),#0099ff);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;">🧬</div>
+      <div>
+        <div style="font-family:var(--font-head);font-size:1.2rem;font-weight:700;letter-spacing:0.06em">Trade<span style="color:var(--green)">DNA</span></div>
+      </div>
+    </div>
+    <div style="display:flex;gap:12px">
+      <a href="login.html" class="btn btn-secondary btn-sm">Login</a>
+      <a href="register.html" class="btn btn-primary btn-sm">Get Started</a>
+    </div>
+  </nav>
+
+  <section class="landing-hero">
+    <div class="hero-badge">🧬 PROFESSIONAL TRADING ANALYTICS</div>
+    <h1 class="hero-title">
+      Know Your<br><span class="accent">Trading Edge</span>
+    </h1>
+    <p class="hero-sub">Track trades in R-multiples, analyze patterns, detect behavioral biases, and build a data-driven trading edge like hedge fund professionals.</p>
+    <div class="hero-cta">
+      <a href="register.html" class="btn btn-primary" style="font-size:1rem;padding:13px 30px">Start Free →</a>
+      <a href="login.html" class="btn btn-secondary" style="font-size:1rem;padding:13px 30px">Sign In</a>
+    </div>
+    <div style="margin-top:50px;display:flex;gap:40px;flex-wrap:wrap;justify-content:center">
+      <div style="text-align:center">
+        <div style="font-family:var(--font-head);font-size:2rem;font-weight:700;color:var(--green)">R-Based</div>
+        <div style="font-size:0.8rem;color:var(--text-3);font-family:var(--font-mono)">TRACKING</div>
+      </div>
+      <div style="text-align:center">
+        <div style="font-family:var(--font-head);font-size:2rem;font-weight:700;color:var(--gold)">12+</div>
+        <div style="font-size:0.8rem;color:var(--text-3);font-family:var(--font-mono)">METRICS</div>
+      </div>
+      <div style="text-align:center">
+        <div style="font-family:var(--font-head);font-size:2rem;font-weight:700;color:var(--blue)">AI-Like</div>
+        <div style="font-size:0.8rem;color:var(--text-3);font-family:var(--font-mono)">INSIGHTS</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon">📊</div>
+        <div class="feature-title">Equity Curve</div>
+        <div class="feature-desc">Track cumulative R growth with real-time equity curve, drawdown analysis, and performance visualization.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🧠</div>
+        <div class="feature-title">Behavior Analytics</div>
+        <div class="feature-desc">Detect revenge trading, overtrading, and emotional bias patterns before they destroy your account.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📅</div>
+        <div class="feature-title">Day-of-Week Patterns</div>
+        <div class="feature-desc">Discover which days you trade best and worst. Optimize your schedule around your actual performance data.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🎯</div>
+        <div class="feature-title">Expectancy Engine</div>
+        <div class="feature-desc">Calculate exact system expectancy, profit factor, and risk/reward metrics like a professional quant.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🔥</div>
+        <div class="feature-title">Streak Analysis</div>
+        <div class="feature-desc">Track win/loss streaks, recovery time after drawdowns, and momentum patterns in your trading.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">💡</div>
+        <div class="feature-title">Auto Insights</div>
+        <div class="feature-desc">AI-like pattern detection generates actionable insights about your trading edge and areas to improve.</div>
+      </div>
+    </div>
+  </section>
+
+  <footer style="text-align:center;padding:24px;border-top:1px solid var(--border);color:var(--text-3);font-size:0.8rem;font-family:var(--font-mono)">
+    TradeDNA © 2026 — Professional Trading Analytics System
+  </footer>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="js/firebase.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/auth.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    if (Auth.isLoggedIn()) window.location.href = 'dashboard.html';
+  });
+</script>
+</body>
+</html>

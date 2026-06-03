@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Insights — TradeDNA</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="page-wrap">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🧬</div>
+      <div>
+        <div class="logo-text">Trade<span style="color:var(--green)">DNA</span></div>
+        <div class="logo-sub">Insights</div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">Main</div>
+      <a href="dashboard.html" class="nav-item"><span class="nav-icon">📊</span>Dashboard</a>
+      <a href="strategies.html" class="nav-item"><span class="nav-icon">🔖</span>Strategies</a>
+      <a href="add-trade.html" class="nav-item"><span class="nav-icon">➕</span>Add Trade</a>
+      <a href="history.html" class="nav-item"><span class="nav-icon">📋</span>History</a>
+      <div class="nav-section">Analytics</div>
+      <a href="analytics.html" class="nav-item"><span class="nav-icon">📈</span>Analytics</a>
+      <a href="weekly.html" class="nav-item"><span class="nav-icon">📅</span>Weekly</a>
+      <a href="monthly.html" class="nav-item"><span class="nav-icon">🗓️</span>Monthly</a>
+      <a href="yearly.html" class="nav-item"><span class="nav-icon">📆</span>Yearly</a>
+      <div class="nav-section">Intelligence</div>
+      <a href="insights.html" class="nav-item active"><span class="nav-icon">💡</span>Insights</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-badge">
+        <div class="user-avatar" id="user-avatar">?</div>
+        <div class="user-info">
+          <div class="user-name" id="user-name-display">...</div>
+          <div class="user-role">Trader</div>
+          <div class="user-role" id="active-strategy-name">🔒 Loading...</div>
+        </div>
+      </div>
+      <button class="btn-logout" onclick="Auth.logout()">⏻ Logout</button>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <div class="ticker" id="ticker-bar">
+      <span>TradeDNA</span>
+      <span class="tg">● LIVE</span>
+      <span id="ticker-date">—</span>
+      <span>Smart trading performance analysis.</span>
+    </div>
+    <div class="topbar">
+      <div class="topbar-title">💡 Insights <span class="badge badge-blue" id="active-strategy-badge">Loading strategy...</span></div>
+      <div class="topbar-right">
+        <div class="topbar-date" id="topbar-date"></div>
+        <button class="btn btn-secondary btn-sm" onclick="toggleSidebar()" id="menu-btn">☰</button>
+      </div>
+    </div>
+
+    <div class="content-area fade-in">
+      <div class="section-header">
+        <div class="section-title">Performance Overview</div>
+      </div>
+      <div id="insight-summary" class="kpi-grid"></div>
+
+      <div class="chart-grid" style="margin-bottom:24px">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Consistency Score</div></div>
+          <div class="card" style="background:var(--bg-card2);padding:18px;margin-top:-1px">
+            <div class="kpi-value" id="consistency-score" style="font-size:2rem;">0/100</div>
+            <div class="kpi-sub">Stability, drawdown control and execution quality</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">Best & Worst Days</div></div>
+          <div style="padding:18px">
+            <div class="stat-row"><span class="stat-key">Best day</span><span class="stat-val" id="best-day">—</span></div>
+            <div class="stat-row"><span class="stat-key">Worst day</span><span class="stat-val" id="worst-day">—</span></div>
+            <div class="stat-row"><span class="stat-key">Expectancy</span><span class="stat-val" id="expectancy">—</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-header">
+        <div class="section-title">Auto-generated Insights</div>
+      </div>
+      <div id="insight-cards" class="insights-list"></div>
+
+      <div id="insights-empty" class="empty-state" style="display:none">
+        <div class="empty-icon">📭</div>
+        <div class="empty-title">No trades available</div>
+        <div class="empty-sub">Add trades first to unlock insight patterns and performance guidance.</div>
+        <a href="add-trade.html" class="btn btn-primary">+ Add Trade</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="global-loader"><div class="loader-spin"></div></div>
+<div id="toast" class="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="js/firebase.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/strategies.js"></script>
+<script src="js/trades.js"></script>
+<script src="js/analytics.js"></script>
+<script src="js/insights.js"></script>
+<script src="js/insights-page.js"></script>
+</body>
+</html>

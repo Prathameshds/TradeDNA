@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Analytics — TradeDNA</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="page-wrap">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🧬</div>
+      <div>
+        <div class="logo-text">Trade<span style="color:var(--green)">DNA</span></div>
+        <div class="logo-sub">Analytics Pro</div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">Main</div>
+      <a href="dashboard.html" class="nav-item"><span class="nav-icon">📊</span>Dashboard</a>
+      <a href="strategies.html" class="nav-item"><span class="nav-icon">🔖</span>Strategies</a>
+      <a href="add-trade.html" class="nav-item"><span class="nav-icon">➕</span>Add Trade</a>
+      <a href="history.html" class="nav-item"><span class="nav-icon">📋</span>History</a>
+      <div class="nav-section">Analytics</div>
+      <a href="analytics.html" class="nav-item active"><span class="nav-icon">📈</span>Analytics</a>
+      <a href="weekly.html" class="nav-item"><span class="nav-icon">📅</span>Weekly</a>
+      <a href="monthly.html" class="nav-item"><span class="nav-icon">🗓️</span>Monthly</a>
+      <a href="yearly.html" class="nav-item"><span class="nav-icon">📆</span>Yearly</a>
+      <div class="nav-section">Intelligence</div>
+      <a href="insights.html" class="nav-item"><span class="nav-icon">💡</span>Insights</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-badge">
+        <div class="user-avatar" id="user-avatar">?</div>
+        <div class="user-info">
+          <div class="user-name" id="user-name-display">...</div>
+          <div class="user-role">Trader</div>
+          <div class="user-role" id="active-strategy-name">🔒 Loading...</div>
+        </div>
+      </div>
+      <button class="btn-logout" onclick="Auth.logout()">⏻ Logout</button>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <div class="topbar">
+      <div class="topbar-title">📈 Deep Analytics <span class="badge badge-blue" id="active-strategy-badge">Loading strategy...</span></div>
+      <div class="topbar-right">
+        <a href="dashboard.html" class="btn btn-secondary btn-sm">← Dashboard</a>
+      </div>
+    </div>
+
+    <div class="content-area fade-in">
+
+      <!-- Performance Stats -->
+      <div class="section-header"><div class="section-title">Core Performance Metrics</div></div>
+      <div class="kpi-grid" id="perf-kpis"></div>
+
+      <!-- Equity + Drawdown -->
+      <div class="chart-grid" style="margin-bottom:24px">
+        <div class="card chart-full">
+          <div class="card-header"><div class="card-title">📈 Equity Curve (Cumulative R)</div></div>
+          <div class="chart-container-lg"><canvas id="chart-equity"></canvas></div>
+        </div>
+        <div class="card chart-full">
+          <div class="card-header"><div class="card-title">📉 Drawdown Curve</div></div>
+          <div class="chart-container"><canvas id="chart-drawdown"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Day Charts -->
+      <div class="section-header"><div class="section-title">Daily & Weekly Patterns</div></div>
+      <div class="chart-grid" style="margin-bottom:24px">
+        <div class="card">
+          <div class="card-header"><div class="card-title">📊 Daily R Performance</div></div>
+          <div class="chart-container"><canvas id="chart-daily"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">📅 Day-of-Week Avg R</div></div>
+          <div class="chart-container"><canvas id="chart-dow"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Radar + Win/Loss -->
+      <div class="chart-grid" style="margin-bottom:24px">
+        <div class="card">
+          <div class="card-header"><div class="card-title">🎯 Edge Radar</div></div>
+          <div class="chart-container"><canvas id="chart-radar"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">🏆 Risk/Reward Analysis</div></div>
+          <div id="rr-table" style="padding:10px 0"></div>
+        </div>
+      </div>
+
+      <!-- Day-of-Week Table -->
+      <div class="section-header"><div class="section-title">Day-of-Week Breakdown</div></div>
+      <div class="card" style="margin-bottom:24px">
+        <div style="overflow:auto">
+          <table class="data-table" id="dow-table">
+            <thead><tr><th>Day</th><th>Trading Days</th><th>Avg R</th><th>Total R</th><th>Win Rate</th><th>Signal</th></tr></thead>
+            <tbody id="dow-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Streak & Behavior -->
+      <div class="section-header"><div class="section-title">Streak & Behavior Analysis</div></div>
+      <div class="chart-grid">
+        <div class="card">
+          <div class="card-header"><div class="card-title">🔥 Streak Statistics</div></div>
+          <div id="streak-content"></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">🧠 Behavior Alerts</div></div>
+          <div id="behavior-content"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div id="global-loader"><div class="loader-spin"></div></div>
+<div id="toast" class="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="js/firebase.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/strategies.js"></script>
+<script src="js/trades.js"></script>
+<script src="js/analytics.js"></script>
+<script src="js/charts.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  if (!Auth.requireAuth()) return;
+  if (!Strategies.isLocked()) {
+    Utils.showToast('Please lock a strategy first.', 'error');
+    setTimeout(() => window.location.href = 'strategies.html', 1200);
+    return;
+  }
+  const user = Auth.getCurrentUser();
+  const strategyId = Strategies.getActive();
+  const strategies = await Strategies.getAll(user);
+  const activeStrategy = strategies.find(s => s.id === strategyId);
+  const strategyName = activeStrategy ? activeStrategy.name : 'Unknown';
+  document.getElementById('active-strategy-name').textContent = strategyName;
+  document.getElementById('active-strategy-badge').textContent = strategyName;
+  const name = localStorage.getItem('tdna_name') || user;
+  document.getElementById('user-name-display').textContent = name;
+  document.getElementById('user-avatar').textContent = name[0].toUpperCase();
+
+  Utils.showLoader(true);
+  const days = await Trades.getAll(user, strategyId);
+  Utils.showLoader(false);
+
+  if (!days.length) {
+    document.querySelector('.content-area').innerHTML = `<div class="empty-state"><div class="empty-icon">📈</div><div class="empty-title">No trades to analyze</div><a href="add-trade.html" class="btn btn-primary" style="margin-top:16px;display:inline-flex">+ Add Trades</a></div>`;
+    return;
+  }
+
+  const kpis = Analytics.computeKPIs(days);
+  const dowStats = Analytics.computeDayOfWeekStats(days);
+  const streaks = Analytics.computeStreakStats(days);
+
+  // KPI cards
+  const kpiData = [
+    { label: 'Total R', val: Utils.formatR(kpis.totalR), color: kpis.totalR>=0?'var(--green)':'var(--red)', accent: 'var(--green)' },
+    { label: 'Win Rate', val: kpis.winRate + '%', color: 'var(--gold)', accent: 'var(--gold)' },
+    { label: 'Expectancy', val: Utils.formatR(kpis.expectancy), color: kpis.expectancy>=0?'var(--green)':'var(--red)', accent: 'var(--purple)' },
+    { label: 'Profit Factor', val: kpis.profitFactor, color: 'var(--gold)', accent: 'var(--gold)' },
+    { label: 'Avg Win', val: '+' + kpis.avgWin + 'R', color: 'var(--green)', accent: 'var(--green)' },
+    { label: 'Avg Loss', val: '-' + kpis.avgLoss + 'R', color: 'var(--red)', accent: 'var(--red)' },
+    { label: 'Max Drawdown', val: '-' + kpis.maxDrawdown + 'R', color: 'var(--red)', accent: 'var(--red)' },
+    { label: 'Consistency', val: kpis.consistency + '/100', color: 'var(--blue)', accent: 'var(--blue)' },
+  ];
+  document.getElementById('perf-kpis').innerHTML = kpiData.map(k => `
+    <div class="kpi-card" style="--accent:${k.accent}">
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-value mono" style="color:${k.color};font-size:1.5rem">${k.val}</div>
+    </div>`).join('');
+
+  Charts.equityCurve('chart-equity', days);
+  Charts.drawdownLine('chart-drawdown', days);
+  Charts.dailyBar('chart-daily', days.slice(-60));
+  Charts.dowBar('chart-dow', dowStats);
+  Charts.consistencyRadar('chart-radar', kpis);
+
+  // R/R table
+  document.getElementById('rr-table').innerHTML = `
+    <div class="stat-row"><span class="stat-key">Gross Profit</span><span class="stat-val positive">+${kpis.grossProfit}R</span></div>
+    <div class="stat-row"><span class="stat-key">Gross Loss</span><span class="stat-val negative">-${kpis.grossLoss}R</span></div>
+    <div class="stat-row"><span class="stat-key">Net P&L</span><span class="stat-val" style="color:${kpis.totalR>=0?'var(--green)':'var(--red)'}">${Utils.formatR(kpis.totalR)}</span></div>
+    <div class="stat-row"><span class="stat-key">Total Wins</span><span class="stat-val positive">${kpis.totalWins}</span></div>
+    <div class="stat-row"><span class="stat-key">Total Losses</span><span class="stat-val negative">${kpis.totalLosses}</span></div>
+    <div class="stat-row"><span class="stat-key">Trading Days</span><span class="stat-val">${kpis.totalDays}</span></div>
+  `;
+
+  // Day of week table
+  const best = dowStats.filter(d=>d.count>0).reduce((a,b)=>a.avgR>b.avgR?a:b, {avgR:-999});
+  const worst = dowStats.filter(d=>d.count>0).reduce((a,b)=>a.avgR<b.avgR?a:b, {avgR:999});
+  document.getElementById('dow-tbody').innerHTML = dowStats.map(d => {
+    const signal = d.count === 0 ? '—' : d === best ? '<span class="badge badge-green">Best</span>' : d === worst ? '<span class="badge badge-red">Worst</span>' : d.avgR > 0 ? '<span class="badge badge-green">Good</span>' : '<span class="badge badge-red">Avoid</span>';
+    return `<tr>
+      <td><strong>${d.day}</strong></td>
+      <td>${d.count}</td>
+      <td class="r-val" style="color:${d.avgR>=0?'var(--green)':'var(--red)'}">${d.count?Utils.formatR(d.avgR):'—'}</td>
+      <td class="r-val" style="color:${d.totalR>=0?'var(--green)':'var(--red)'}">${d.count?Utils.formatR(d.totalR):'—'}</td>
+      <td style="color:var(--gold)">${d.count?d.winRate+'%':'—'}</td>
+      <td>${signal}</td>
+    </tr>`;
+  }).join('');
+
+  // Streak
+  document.getElementById('streak-content').innerHTML = `
+    <div class="stat-row"><span class="stat-key">Current Streak</span><span class="stat-val" style="color:${kpis.streak.type==='win'?'var(--green)':'var(--red)'}">${kpis.streak.count} ${kpis.streak.type}</span></div>
+    <div class="stat-row"><span class="stat-key">Max Win Streak</span><span class="stat-val positive">${streaks.maxWinStreak} days</span></div>
+    <div class="stat-row"><span class="stat-key">Max Loss Streak</span><span class="stat-val negative">${streaks.maxLossStreak} days</span></div>
+    <div class="stat-row"><span class="stat-key">Total Days</span><span class="stat-val">${kpis.totalDays}</span></div>
+    <div style="margin-top:14px">
+      <div class="kpi-label">Win Day Rate</div>
+      <div class="progress-bar" style="margin:8px 0">
+        <div class="progress-fill" style="width:${Math.round(days.filter(d=>d.totalR>=0).length/days.length*100)}%"></div>
+      </div>
+      <div style="font-family:var(--font-mono);font-size:0.85rem;color:var(--green)">${Math.round(days.filter(d=>d.totalR>=0).length/days.length*100)}% positive days</div>
+    </div>`;
+
+  // Behaviors
+  const alerts = Analytics.detectBehaviors(days);
+  if (alerts.length) {
+    document.getElementById('behavior-content').innerHTML = alerts.slice(0, 6).map(a => `
+      <div class="insight-item ${a.type==='overtrading'?'warning':'negative'}" style="padding:10px 14px;margin-bottom:8px">
+        <span class="insight-icon">${a.type==='overtrading'?'🔄':'⚡'}</span>
+        <span class="insight-text">${a.msg}</span>
+      </div>`).join('');
+  } else {
+    document.getElementById('behavior-content').innerHTML = '<div class="insight-item positive" style="padding:12px 16px"><span class="insight-icon">✅</span><span class="insight-text">No behavioral issues detected — disciplined trading!</span></div>';
+  }
+});
+</script>
+</body>
+</html>

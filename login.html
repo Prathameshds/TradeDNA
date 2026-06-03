@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login — TradeDNA</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="auth-page">
+  <div class="auth-card fade-in">
+    <div class="auth-logo">
+      <div style="font-size:2rem;margin-bottom:8px">🧬</div>
+      <div class="brand">Trade<span>DNA</span></div>
+      <div class="tagline">PROFESSIONAL TRADING ANALYTICS</div>
+    </div>
+
+    <h2 class="auth-title">Welcome Back</h2>
+
+    <div id="error-msg"></div>
+
+    <div class="form-group">
+      <label class="form-label">Username</label>
+      <input type="text" id="username" class="form-control" placeholder="Your username" autocomplete="username">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Password</label>
+      <input type="password" id="password" class="form-control" placeholder="Your password" autocomplete="current-password">
+    </div>
+
+    <button class="btn btn-primary" style="width:100%;justify-content:center" id="login-btn" onclick="handleLogin()">
+      <span id="login-btn-text">Sign In →</span>
+    </button>
+
+    <div class="auth-footer">
+      Don't have an account? <a href="register.html" class="auth-link">Create one</a>
+    </div>
+  </div>
+</div>
+
+<div id="global-loader"><div class="loader-spin"></div></div>
+<div id="toast" class="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="js/firebase.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/auth.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => Auth.redirectIfLoggedIn());
+
+async function handleLogin() {
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value;
+  const errEl = document.getElementById('error-msg');
+  errEl.innerHTML = '';
+
+  if (!username || !password) {
+    errEl.innerHTML = '<div class="alert alert-danger">⚠️ Please enter username and password.</div>';
+    return;
+  }
+
+  Utils.showLoader(true);
+  document.getElementById('login-btn').disabled = true;
+  document.getElementById('login-btn-text').textContent = 'Signing in...';
+
+  try {
+    await Auth.login(username, password);
+    Utils.showLoader(false);
+    Utils.showToast('Welcome back! 🚀', 'success');
+    setTimeout(() => window.location.href = 'dashboard.html', 800);
+  } catch (e) {
+    Utils.showLoader(false);
+    document.getElementById('login-btn').disabled = false;
+    document.getElementById('login-btn-text').textContent = 'Sign In →';
+    errEl.innerHTML = '<div class="alert alert-danger">⚠️ ' + e.message + '</div>';
+  }
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Enter') handleLogin(); });
+</script>
+</body>
+</html>

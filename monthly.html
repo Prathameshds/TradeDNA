@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Monthly Report — TradeDNA</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="page-wrap">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🧬</div>
+      <div>
+        <div class="logo-text">Trade<span style="color:var(--green)">DNA</span></div>
+        <div class="logo-sub">Analytics Pro</div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">Main</div>
+      <a href="dashboard.html" class="nav-item"><span class="nav-icon">📊</span>Dashboard</a>
+      <a href="strategies.html" class="nav-item"><span class="nav-icon">🔖</span>Strategies</a>
+      <a href="add-trade.html" class="nav-item"><span class="nav-icon">➕</span>Add Trade</a>
+      <a href="history.html" class="nav-item"><span class="nav-icon">📋</span>History</a>
+      <div class="nav-section">Analytics</div>
+      <a href="analytics.html" class="nav-item"><span class="nav-icon">📈</span>Analytics</a>
+      <a href="weekly.html" class="nav-item"><span class="nav-icon">📅</span>Weekly</a>
+      <a href="monthly.html" class="nav-item active"><span class="nav-icon">🗓️</span>Monthly</a>
+      <a href="yearly.html" class="nav-item"><span class="nav-icon">📆</span>Yearly</a>
+      <div class="nav-section">Intelligence</div>
+      <a href="insights.html" class="nav-item"><span class="nav-icon">💡</span>Insights</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-badge">
+        <div class="user-avatar" id="user-avatar">?</div>
+        <div class="user-info">
+          <div class="user-name" id="user-name-display">...</div>
+          <div class="user-role">Trader</div>
+          <div class="user-role" id="active-strategy-name">🔒 Loading...</div>
+        </div>
+      </div>
+      <button class="btn-logout" onclick="Auth.logout()">⏻ Logout</button>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <div class="topbar">
+      <div class="topbar-title">🗓️ Monthly Analysis <span class="badge badge-blue" id="active-strategy-badge">Loading strategy...</span></div>
+      <div class="topbar-right">
+        <a href="dashboard.html" class="btn btn-secondary btn-sm">← Dashboard</a>
+      </div>
+    </div>
+
+    <div class="content-area fade-in">
+      <div class="kpi-grid" id="monthly-kpis" style="margin-bottom:24px"></div>
+
+      <div class="chart-grid" style="margin-bottom:24px">
+        <div class="card chart-full">
+          <div class="card-header"><div class="card-title">📊 Monthly R Performance</div></div>
+          <div class="chart-container-lg"><canvas id="chart-monthly"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Monthly Cards Grid -->
+      <div class="section-header"><div class="section-title">Month-by-Month Breakdown</div></div>
+      <div id="monthly-cards" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;margin-bottom:24px"></div>
+
+      <div class="card">
+        <div class="card-header"><div class="card-title">📋 Monthly Table</div></div>
+        <div style="overflow:auto">
+          <table class="data-table">
+            <thead><tr><th>Month</th><th>Trading Days</th><th>Trades</th><th>Total R</th><th>Win Rate</th><th>Status</th></tr></thead>
+            <tbody id="monthly-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="global-loader"><div class="loader-spin"></div></div>
+<div id="toast" class="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="js/firebase.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/strategies.js"></script>
+<script src="js/trades.js"></script>
+<script src="js/analytics.js"></script>
+<script src="js/charts.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  if (!Auth.requireAuth()) return;
+  if (!Strategies.isLocked()) {
+    Utils.showToast('Please lock a strategy first.', 'error');
+    setTimeout(() => window.location.href = 'strategies.html', 1200);
+    return;
+  }
+  const user = Auth.getCurrentUser();
+  const strategyId = Strategies.getActive();
+  const strategies = await Strategies.getAll(user);
+  const activeStrategy = strategies.find(s => s.id === strategyId);
+  const strategyName = activeStrategy ? activeStrategy.name : 'Unknown';
+  document.getElementById('active-strategy-name').textContent = strategyName;
+  document.getElementById('active-strategy-badge').textContent = strategyName;
+  const name = localStorage.getItem('tdna_name') || user;
+  document.getElementById('user-name-display').textContent = name;
+  document.getElementById('user-avatar').textContent = name[0].toUpperCase();
+
+  Utils.showLoader(true);
+  const days = await Trades.getAll(user, strategyId);
+  Utils.showLoader(false);
+
+  if (!days.length) {
+    document.querySelector('.content-area').innerHTML = `<div class="empty-state"><div class="empty-icon">🗓️</div><div class="empty-title">No monthly data yet</div><a href="add-trade.html" class="btn btn-primary" style="margin-top:16px;display:inline-flex">+ Add Trades</a></div>`;
+    return;
+  }
+
+  const monthly = Analytics.computeMonthlyStats(days);
+  const best = [...monthly].sort((a,b)=>b.totalR-a.totalR)[0];
+  const worst = [...monthly].sort((a,b)=>a.totalR-b.totalR)[0];
+  const totalR = monthly.reduce((a,b)=>a+b.totalR,0);
+  const posMonths = monthly.filter(m=>m.totalR>=0).length;
+
+  document.getElementById('monthly-kpis').innerHTML = `
+    <div class="kpi-card" style="--accent:var(--blue)"><div class="kpi-label">Months Tracked</div><div class="kpi-value" style="color:var(--blue)">${monthly.length}</div></div>
+    <div class="kpi-card" style="--accent:var(--green)"><div class="kpi-label">Profitable Months</div><div class="kpi-value positive">${posMonths}</div><div class="kpi-sub">${Math.round(posMonths/monthly.length*100)}%</div></div>
+    <div class="kpi-card" style="--accent:var(--gold)"><div class="kpi-label">Total R (All)</div><div class="kpi-value mono" style="color:${totalR>=0?'var(--green)':'var(--red)'}">${Utils.formatR(totalR)}</div></div>
+    <div class="kpi-card" style="--accent:var(--green)"><div class="kpi-label">Best Month</div><div class="kpi-value positive mono">${Utils.formatR(best.totalR)}</div><div class="kpi-sub">${best.label}</div></div>
+    <div class="kpi-card" style="--accent:var(--red)"><div class="kpi-label">Worst Month</div><div class="kpi-value negative mono">${Utils.formatR(worst.totalR)}</div><div class="kpi-sub">${worst.label}</div></div>
+  `;
+
+  Charts.monthlyBar('chart-monthly', monthly);
+
+  // Monthly cards
+  document.getElementById('monthly-cards').innerHTML = [...monthly].reverse().slice(0, 12).map(m => `
+    <div class="kpi-card" style="--accent:${m.totalR>=0?'var(--green)':'var(--red)'}">
+      <div class="kpi-label">${m.label}</div>
+      <div class="kpi-value mono" style="font-size:1.5rem;color:${m.totalR>=0?'var(--green)':'var(--red)'}">${Utils.formatR(m.totalR)}</div>
+      <div style="display:flex;justify-content:space-between;margin-top:8px">
+        <span class="kpi-sub">${m.tradeCount} trades</span>
+        <span style="font-family:var(--font-mono);font-size:0.78rem;color:var(--gold)">${m.winRate}% WR</span>
+      </div>
+    </div>`).join('');
+
+  document.getElementById('monthly-tbody').innerHTML = [...monthly].reverse().map(m => `
+    <tr>
+      <td><strong>${m.label}</strong>${m.month===best.month?' 🏆':m.month===worst.month?' 💀':''}</td>
+      <td>${m.tradingDays}</td>
+      <td>${m.tradeCount}</td>
+      <td class="r-val" style="color:${m.totalR>=0?'var(--green)':'var(--red)'}">${Utils.formatR(m.totalR)}</td>
+      <td style="color:var(--gold)">${m.winRate}%</td>
+      <td>${m.totalR>=0?'<span class="badge badge-green">Profitable</span>':'<span class="badge badge-red">Loss</span>'}</td>
+    </tr>`).join('');
+});
+</script>
+</body>
+</html>

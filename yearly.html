@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Yearly Performance — TradeDNA</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="page-wrap">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🧬</div>
+      <div>
+        <div class="logo-text">Trade<span style="color:var(--green)">DNA</span></div>
+        <div class="logo-sub">Yearly Analytics</div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">Main</div>
+      <a href="dashboard.html" class="nav-item"><span class="nav-icon">📊</span>Dashboard</a>
+      <a href="strategies.html" class="nav-item"><span class="nav-icon">🔖</span>Strategies</a>
+      <a href="add-trade.html" class="nav-item"><span class="nav-icon">➕</span>Add Trade</a>
+      <a href="history.html" class="nav-item"><span class="nav-icon">📋</span>History</a>
+      <div class="nav-section">Analytics</div>
+      <a href="analytics.html" class="nav-item"><span class="nav-icon">📈</span>Analytics</a>
+      <a href="weekly.html" class="nav-item"><span class="nav-icon">📅</span>Weekly</a>
+      <a href="monthly.html" class="nav-item"><span class="nav-icon">🗓️</span>Monthly</a>
+      <a href="yearly.html" class="nav-item active"><span class="nav-icon">📆</span>Yearly</a>
+      <div class="nav-section">Intelligence</div>
+      <a href="insights.html" class="nav-item"><span class="nav-icon">💡</span>Insights</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-badge">
+        <div class="user-avatar" id="user-avatar">?</div>
+        <div class="user-info">
+          <div class="user-name" id="user-name-display">...</div>
+          <div class="user-role">Trader</div>
+          <div class="user-role" id="active-strategy-name">🔒 Loading...</div>
+        </div>
+      </div>
+      <button class="btn-logout" onclick="Auth.logout()">⏻ Logout</button>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <div class="ticker" id="ticker-bar">
+      <span>TradeDNA</span>
+      <span class="tg">● LIVE</span>
+      <span id="ticker-date">—</span>
+      <span>Yearly performance and seasonal patterns.</span>
+    </div>
+    <div class="topbar">
+      <div class="topbar-title">📆 Yearly Performance <span class="badge badge-blue" id="active-strategy-badge">Loading strategy...</span></div>
+      <div class="topbar-right">
+        <div class="topbar-date" id="topbar-date"></div>
+        <button class="btn btn-secondary btn-sm" onclick="toggleSidebar()" id="menu-btn">☰</button>
+      </div>
+    </div>
+
+    <div class="content-area fade-in">
+      <div class="section-header">
+        <div class="section-title">Year Selector</div>
+        <select id="year-select" class="form-control year-selector"></select>
+      </div>
+
+      <div id="year-summary-cards" class="yearly-summary-grid"></div>
+      <div class="chart-grid">
+        <div class="card chart-full">
+          <div class="card-header"><div class="card-title">Monthly Performance</div></div>
+          <div class="chart-container-lg"><canvas id="chart-monthly"></canvas></div>
+        </div>
+        <div class="card chart-full">
+          <div class="card-header"><div class="card-title">Equity Curve</div></div>
+          <div class="chart-container-lg"><canvas id="chart-equity-year"></canvas></div>
+        </div>
+      </div>
+
+      <div class="section-header">
+        <div class="section-title">Yearly Patterns</div>
+      </div>
+      <div id="quarter-stats" class="yearly-trends"></div>
+
+      <div class="section-header">
+        <div class="section-title">Monthly Breakdown</div>
+      </div>
+      <div class="yearly-table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr><th>Month</th><th>Total R</th><th>Win Rate</th></tr>
+          </thead>
+          <tbody id="monthly-table-body"></tbody>
+        </table>
+      </div>
+
+      <div id="yearly-empty" class="empty-state" style="display:none">
+        <div class="empty-icon">📭</div>
+        <div class="empty-title">No yearly trade data</div>
+        <div class="empty-sub">Add trades to see yearly analytics and charts.</div>
+        <a href="add-trade.html" class="btn btn-primary">+ Log Trade</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="global-loader"><div class="loader-spin"></div></div>
+<div id="toast" class="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="js/firebase.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/strategies.js"></script>
+<script src="js/trades.js"></script>
+<script src="js/analytics.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/yearly.js"></script>
+</body>
+</html>

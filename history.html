@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>History — TradeDNA</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="page-wrap">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🧬</div>
+      <div>
+        <div class="logo-text">Trade<span style="color:var(--green)">DNA</span></div>
+        <div class="logo-sub">Trade History</div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">Main</div>
+      <a href="dashboard.html" class="nav-item"><span class="nav-icon">📊</span>Dashboard</a>
+      <a href="strategies.html" class="nav-item"><span class="nav-icon">🔖</span>Strategies</a>
+      <a href="add-trade.html" class="nav-item"><span class="nav-icon">➕</span>Add Trade</a>
+      <a href="history.html" class="nav-item active"><span class="nav-icon">📋</span>History</a>
+      <div class="nav-section">Analytics</div>
+      <a href="analytics.html" class="nav-item"><span class="nav-icon">📈</span>Analytics</a>
+      <a href="weekly.html" class="nav-item"><span class="nav-icon">📅</span>Weekly</a>
+      <a href="monthly.html" class="nav-item"><span class="nav-icon">🗓️</span>Monthly</a>
+      <a href="yearly.html" class="nav-item"><span class="nav-icon">📆</span>Yearly</a>
+      <div class="nav-section">Intelligence</div>
+      <a href="insights.html" class="nav-item"><span class="nav-icon">💡</span>Insights</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-badge">
+        <div class="user-avatar" id="user-avatar">?</div>
+        <div class="user-info">
+          <div class="user-name" id="user-name-display">...</div>
+          <div class="user-role">Trader</div>
+          <div class="user-role" id="active-strategy-name">🔒 Loading...</div>
+        </div>
+      </div>
+      <button class="btn-logout" onclick="Auth.logout()">⏻ Logout</button>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <div class="ticker" id="ticker-bar">
+      <span>TradeDNA</span>
+      <span class="tg">● LIVE</span>
+      <span id="ticker-date">—</span>
+      <span>Trade history loaded in real time.</span>
+    </div>
+    <div class="topbar">
+      <div class="topbar-title">📋 Trade History <span class="badge badge-blue" id="active-strategy-badge">Loading strategy...</span></div>
+      <div class="topbar-right">
+        <div class="topbar-date" id="topbar-date"></div>
+        <a href="add-trade.html" class="btn btn-primary btn-sm">+ Add Trade</a>
+        <button class="btn btn-secondary btn-sm" onclick="toggleSidebar()" id="menu-btn">☰</button>
+      </div>
+    </div>
+
+    <div class="content-area fade-in">
+      <div class="card filter-panel">
+        <div class="section-header">
+          <div class="section-title">Filter & Search</div>
+          <button id="clear-filters" class="btn btn-secondary btn-sm">Clear Filters</button>
+        </div>
+        <div class="history-filter-grid">
+          <div class="form-group">
+            <label class="form-label" for="search-input">Search by date</label>
+            <input id="search-input" class="form-control" placeholder="YYYY-MM-DD or weekday">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="start-date">Start date</label>
+            <input id="start-date" type="date" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="end-date">End date</label>
+            <input id="end-date" type="date" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="sort-order">Sort by</label>
+            <select id="sort-order" class="form-control">
+              <option value="desc">Newest first</option>
+              <option value="asc">Oldest first</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="kpi-grid" id="history-stats">
+        <div class="kpi-card" style="--accent:var(--green)">
+          <div class="kpi-label">Trading Days</div>
+          <div class="kpi-value" id="total-days">0</div>
+        </div>
+        <div class="kpi-card" style="--accent:var(--green)">
+          <div class="kpi-label">Total R</div>
+          <div class="kpi-value" id="total-r">+0.00R</div>
+        </div>
+        <div class="kpi-card" style="--accent:var(--gold)">
+          <div class="kpi-label">Wins</div>
+          <div class="kpi-value positive" id="win-count">0</div>
+        </div>
+        <div class="kpi-card" style="--accent:var(--red)">
+          <div class="kpi-label">Losses</div>
+          <div class="kpi-value negative" id="loss-count">0</div>
+        </div>
+        <div class="kpi-card" style="--accent:var(--blue)">
+          <div class="kpi-label">Avg R / Day</div>
+          <div class="kpi-value" id="avg-r">+0.00R</div>
+        </div>
+      </div>
+
+      <div id="history-list"></div>
+
+      <div id="history-empty" class="empty-state" style="display:none">
+        <div class="empty-icon">📭</div>
+        <div class="empty-title">No trade history found</div>
+        <div class="empty-sub">Log your first trading day to see history cards and analytics.</div>
+        <a href="add-trade.html" class="btn btn-primary">+ Log Trade</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="global-loader"><div class="loader-spin"></div></div>
+<div id="toast" class="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="js/firebase.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/strategies.js"></script>
+<script src="js/trades.js"></script>
+<script src="js/history.js"></script>
+</body>
+</html>

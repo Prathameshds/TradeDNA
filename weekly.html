@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weekly Report — TradeDNA</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="page-wrap">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🧬</div>
+      <div>
+        <div class="logo-text">Trade<span style="color:var(--green)">DNA</span></div>
+        <div class="logo-sub">Analytics Pro</div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">Main</div>
+      <a href="dashboard.html" class="nav-item"><span class="nav-icon">📊</span>Dashboard</a>
+      <a href="strategies.html" class="nav-item"><span class="nav-icon">🔖</span>Strategies</a>
+      <a href="add-trade.html" class="nav-item"><span class="nav-icon">➕</span>Add Trade</a>
+      <a href="history.html" class="nav-item"><span class="nav-icon">📋</span>History</a>
+      <div class="nav-section">Analytics</div>
+      <a href="analytics.html" class="nav-item"><span class="nav-icon">📈</span>Analytics</a>
+      <a href="weekly.html" class="nav-item active"><span class="nav-icon">📅</span>Weekly</a>
+      <a href="monthly.html" class="nav-item"><span class="nav-icon">🗓️</span>Monthly</a>
+      <a href="yearly.html" class="nav-item"><span class="nav-icon">📆</span>Yearly</a>
+      <div class="nav-section">Intelligence</div>
+      <a href="insights.html" class="nav-item"><span class="nav-icon">💡</span>Insights</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-badge">
+        <div class="user-avatar" id="user-avatar">?</div>
+        <div class="user-info">
+          <div class="user-name" id="user-name-display">...</div>
+          <div class="user-role">Trader</div>
+          <div class="user-role" id="active-strategy-name">🔒 Loading...</div>
+        </div>
+      </div>
+      <button class="btn-logout" onclick="Auth.logout()">⏻ Logout</button>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <div class="topbar">
+      <div class="topbar-title">📅 Weekly Analysis <span class="badge badge-blue" id="active-strategy-badge">Loading strategy...</span></div>
+      <div class="topbar-right">
+        <a href="dashboard.html" class="btn btn-secondary btn-sm">← Dashboard</a>
+      </div>
+    </div>
+
+    <div class="content-area fade-in">
+      <!-- Weekly Summary KPIs -->
+      <div class="kpi-grid" id="weekly-kpis" style="margin-bottom:24px"></div>
+
+      <!-- Chart -->
+      <div class="card" style="margin-bottom:24px">
+        <div class="card-header"><div class="card-title">📊 Weekly R Performance</div></div>
+        <div class="chart-container-lg"><canvas id="chart-weekly"></canvas></div>
+      </div>
+
+      <!-- Weekly Table -->
+      <div class="card">
+        <div class="card-header"><div class="card-title">📋 All Weeks Breakdown</div></div>
+        <div style="overflow:auto">
+          <table class="data-table">
+            <thead><tr><th>Week</th><th>Trading Days</th><th>Trades</th><th>Total R</th><th>Win Rate</th><th>Consistency</th></tr></thead>
+            <tbody id="weekly-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="global-loader"><div class="loader-spin"></div></div>
+<div id="toast" class="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="js/firebase.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/strategies.js"></script>
+<script src="js/trades.js"></script>
+<script src="js/analytics.js"></script>
+<script src="js/charts.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  if (!Auth.requireAuth()) return;
+  if (!Strategies.isLocked()) {
+    Utils.showToast('Please lock a strategy first.', 'error');
+    setTimeout(() => window.location.href = 'strategies.html', 1200);
+    return;
+  }
+  const user = Auth.getCurrentUser();
+  const strategyId = Strategies.getActive();
+  const strategies = await Strategies.getAll(user);
+  const activeStrategy = strategies.find(s => s.id === strategyId);
+  const strategyName = activeStrategy ? activeStrategy.name : 'Unknown';
+  document.getElementById('active-strategy-name').textContent = strategyName;
+  document.getElementById('active-strategy-badge').textContent = strategyName;
+  const name = localStorage.getItem('tdna_name') || user;
+  document.getElementById('user-name-display').textContent = name;
+  document.getElementById('user-avatar').textContent = name[0].toUpperCase();
+
+  Utils.showLoader(true);
+  const days = await Trades.getAll(user, strategyId);
+  Utils.showLoader(false);
+
+  if (!days.length) {
+    document.querySelector('.content-area').innerHTML = `<div class="empty-state"><div class="empty-icon">📅</div><div class="empty-title">No weekly data yet</div><a href="add-trade.html" class="btn btn-primary" style="margin-top:16px;display:inline-flex">+ Add Trades</a></div>`;
+    return;
+  }
+
+  const weekly = Analytics.computeWeeklyStats(days);
+  const best = [...weekly].sort((a,b)=>b.totalR-a.totalR)[0];
+  const worst = [...weekly].sort((a,b)=>a.totalR-b.totalR)[0];
+  const avgWeekR = weekly.reduce((a,b)=>a+b.totalR,0)/weekly.length;
+  const posWeeks = weekly.filter(w=>w.totalR>=0).length;
+
+  document.getElementById('weekly-kpis').innerHTML = `
+    <div class="kpi-card" style="--accent:var(--green)">
+      <div class="kpi-label">Total Weeks</div>
+      <div class="kpi-value" style="color:var(--blue)">${weekly.length}</div>
+    </div>
+    <div class="kpi-card" style="--accent:var(--green)">
+      <div class="kpi-label">Positive Weeks</div>
+      <div class="kpi-value positive">${posWeeks}</div>
+      <div class="kpi-sub">${Math.round(posWeeks/weekly.length*100)}% win rate</div>
+    </div>
+    <div class="kpi-card" style="--accent:var(--gold)">
+      <div class="kpi-label">Avg Weekly R</div>
+      <div class="kpi-value mono" style="color:${avgWeekR>=0?'var(--green)':'var(--red)'}">${Utils.formatR(avgWeekR)}</div>
+    </div>
+    <div class="kpi-card" style="--accent:var(--green)">
+      <div class="kpi-label">Best Week</div>
+      <div class="kpi-value positive mono">${Utils.formatR(best.totalR)}</div>
+      <div class="kpi-sub">${best.week}</div>
+    </div>
+    <div class="kpi-card" style="--accent:var(--red)">
+      <div class="kpi-label">Worst Week</div>
+      <div class="kpi-value negative mono">${Utils.formatR(worst.totalR)}</div>
+      <div class="kpi-sub">${worst.week}</div>
+    </div>
+  `;
+
+  Charts.weeklyBar('chart-weekly', weekly);
+
+  document.getElementById('weekly-tbody').innerHTML = [...weekly].reverse().map(w => {
+    const badge = w.totalR >= 0 ? '<span class="badge badge-green">▲ Profit</span>' : '<span class="badge badge-red">▼ Loss</span>';
+    const isBest = w.week === best.week ? '🏆' : '';
+    const isWorst = w.week === worst.week ? '💀' : '';
+    return `<tr>
+      <td><strong>${w.week}</strong> ${isBest}${isWorst}</td>
+      <td>${w.days}</td>
+      <td>${w.tradeCount}</td>
+      <td class="r-val" style="color:${w.totalR>=0?'var(--green)':'var(--red)'}">${Utils.formatR(w.totalR)}</td>
+      <td style="color:var(--gold)">${w.winRate}%</td>
+      <td>${badge}</td>
+    </tr>`;
+  }).join('');
+});
+</script>
+</body>
+</html>
